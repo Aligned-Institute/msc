@@ -9,3 +9,7 @@ config/.env
 # Local tool state (machine/session-specific, not project source)
 .claude/
 .claude-flow/
+
+# Python
+__pycache__/
+*.pyc

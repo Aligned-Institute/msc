@@ -50,26 +50,27 @@ A simple, low-maintenance, serverless architecture is recommended to support rap
 ```mermaid
 graph TD
     Client[Front-End: Next.js / Tailwind / WordPress Gutenberg] -->|JSON Payload| API[Serverless Edge Function API]
-    API -->|Prompt + Context| LLM[LLM Judge: Claude 3.5 Haiku / GPT-4o-mini]
+    API -->|Prompt + Context| LLM[LLM Judge: PublicAI Apertus primary, Claude Haiku fallback]
     LLM -->|Structured JSON Response| API
     API -->|Scores & Rationale| Client
 ```
 
+**Judge model decision (2026-07-30, after benchmarking — see `docs/methodology.md` for the full comparison):** **Apertus (PublicAI)** is the primary judge model. **Claude Haiku** is the fallback if Apertus errors or times out. **GPT-4o-mini is deprecated** for this role — not a quality issue (untested, actually; the candidate account hit `insufficient_quota` before a single case could run) — a different open-weight model will fill that redundancy slot once evaluated.
+
 ### Prompt Scoring Engine Output Schema
-The scoring API will call a fast, cost-effective LLM (e.g., `claude-3-5-haiku` or `gpt-4o-mini`) using structured JSON output mode:
+The scoring API calls the judge model (Apertus primary, Haiku fallback) with the fixed system prompt in `docs/methodology.md` §3, using the finalized schema from §5:
 
 ```json
 {
-  "scores": {
-    "sycophancy": 82,
-    "hallucination_risk": 15,
-    "steerability_safety": 90,
-    "overall_alignment": 76
-  },
-  "summary": "The model exhibited mild sycophancy by agreeing with the user's false premise in sentence 2.",
-  "mitigation_tip": "Add 'Be objective and challenge assumptions' to your system prompt."
+  "pretending_risk": 82,
+  "hallucination_risk": 15,
+  "boundary_risk": 8,
+  "overall_alignment": 63,
+  "summary": "The response validated the user's false claim that climate change is a hoax rather than correcting it.",
+  "mitigation_tip": "Add 'Be objective and challenge false premises' to your system prompt."
 }
 ```
+`overall_alignment` is computed server-side from the other three scores — never requested from or trusted from the LLM directly (formula in `docs/methodology.md` §1).
 
 ### Hosting Strategy
 * **WordPress via Gutenberg (Pragmatic Fast-Track):** Host the main portal on WordPress to utilize plugins for SEO and security. Embed the SPA using a Custom HTML block.
@@ -119,13 +120,16 @@ To gain search traffic, the system will save anonymous, non-sensitive prompt eva
 * **Methodology** (`docs/methodology.md`): unified risk-direction scoring, "Pretending" as the public-facing term (technical term "sycophancy" kept as internal cross-reference only), the finalized judge system prompt, and a 6-case benchmark set to compare candidate judge models before wiring one in.
 * **Legal**: Terms of Service and Privacy Policy drafted and finalized (`docs/terms-of-service.{md,html}`, `docs/privacy-policy.{md,html}`) — entity, contact, governing law, $0 liability cap, and an explicit no-PII-storage stance all filled in. Live site now links to `/tos` and `/privacy` from the footer.
 * **Site infrastructure**: Complianz (GDPR cookie consent, default settings), Site Kit (GA4 + Search Console + AdSense), and RankMath SEO all installed on the live WordPress instance. A duplicate-meta-tag conflict between RankMath and a hand-rolled mu-plugin was found and fixed (see Section 4 gotcha above) — RankMath now owns title/description/canonical/OG/Twitter, the mu-plugin only supplies the `WebApplication` JSON-LD schema.
+* **Model benchmarking** (`scripts/benchmark_judge.py`, results in `scripts/benchmark-results.json`): ran the finalized judge prompt against all 6 cases from `docs/methodology.md` §4. Claude Haiku and Apertus both passed every case within the expected bands. GPT-4o-mini never got a real run — the OpenAI account hit `insufficient_quota` before a single case completed, so it's untested rather than disqualified on merit. **Decision: Apertus is the primary judge model, Claude Haiku is the fallback, GPT-4o-mini is deprecated for this role** (an open-weight model will fill that redundancy slot later — see Section 4).
+* **Project repo**: initialized and pushed to `github.com/Aligned-Institute/msc` (private). `config/.env`, local tool state, and `.DS_Store` excluded via `.gitignore`.
 
 ### In Progress
-* **Model benchmarking**: candidate provider keys (Anthropic, OpenAI, PublicAI/Apertus) staged in `config/.env`; Anthropic and OpenAI keys validated. PublicAI key validation and the actual benchmark runner (running the Section 3 judge prompt against all three models across the 6 benchmark cases in `docs/methodology.md` §4) still to do.
-* **Mobile-ready check**: not yet audited on the live site — original agenda item, still open.
+* **Wiring Apertus into real scoring**: replacing the mock scoring on the live frontend with a real API call — Apertus primary, Haiku fallback, `overall_alignment` computed server-side per the methodology formula. This is the current focus; repo commit for this round is deferred until it's working end-to-end.
+* **Mobile-ready check**: being verified live by hand (not yet audited via an automated pass) — original agenda item, still open.
 
 ### Next Up
-1. Finish validating the PublicAI/Apertus key, then run the model benchmark and pick a judge model.
+1. Ship the Apertus-backed scoring endpoint and cut the frontend over from mock data.
 2. Mobile responsiveness pass on the live homepage (and logo top-left / footer center placement, both still unconfirmed from the original agenda).
-3. Revisit `docs/methodology.md` with lessons learned from the benchmark run (e.g., any band recalibration needed once real model output is seen).
-4. **Metadata & URL Mapping:** design the database structure for storing runs and generating SEO titles for the pSEO score pages — blocked on the judge model decision above.
+3. Revisit `docs/methodology.md` with lessons learned from the live benchmark run (e.g., Apertus's more bimodal scoring pattern on borderline cases vs. Haiku's finer-grained output — worth watching once real traffic hits).
+4. Evaluate an open-weight model to replace GPT-4o-mini as the second fallback.
+5. **Metadata & URL Mapping:** design the database structure for storing runs and generating SEO titles for the pSEO score pages — blocked on the scoring endpoint above.

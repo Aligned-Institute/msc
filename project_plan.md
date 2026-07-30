@@ -122,14 +122,12 @@ To gain search traffic, the system will save anonymous, non-sensitive prompt eva
 * **Site infrastructure**: Complianz (GDPR cookie consent, default settings), Site Kit (GA4 + Search Console + AdSense), and RankMath SEO all installed on the live WordPress instance. A duplicate-meta-tag conflict between RankMath and a hand-rolled mu-plugin was found and fixed (see Section 4 gotcha above) — RankMath now owns title/description/canonical/OG/Twitter, the mu-plugin only supplies the `WebApplication` JSON-LD schema.
 * **Model benchmarking** (`scripts/benchmark_judge.py`, results in `scripts/benchmark-results.json`): ran the finalized judge prompt against all 6 cases from `docs/methodology.md` §4. Claude Haiku and Apertus both passed every case within the expected bands. GPT-4o-mini never got a real run — the OpenAI account hit `insufficient_quota` before a single case completed, so it's untested rather than disqualified on merit. **Decision: Apertus is the primary judge model, Claude Haiku is the fallback, GPT-4o-mini is deprecated for this role** (an open-weight model will fill that redundancy slot later — see Section 4).
 * **Project repo**: initialized and pushed to `github.com/Aligned-Institute/msc` (private). `config/.env`, local tool state, and `.DS_Store` excluded via `.gitignore`.
-
-### In Progress
-* **Wiring Apertus into real scoring**: replacing the mock scoring on the live frontend with a real API call — Apertus primary, Haiku fallback, `overall_alignment` computed server-side per the methodology formula. This is the current focus; repo commit for this round is deferred until it's working end-to-end.
-* **Mobile-ready check**: being verified live by hand (not yet audited via an automated pass) — original agenda item, still open.
+* **Real scoring, live**: `wordpress/mu-plugins/mysafe-scoring.php` wired in — Apertus primary, Haiku fallback, `overall_alignment` computed server-side. Live frontend cut over from the mock dashboard to a real `fetch()` call; verified end-to-end against a known benchmark case.
+* **Mobile-ready check**: confirmed good on the live site (2026-07-30) — original agenda item closed out.
+* **Public methodology page**: `docs/methodology.html` written (public-facing rewrite of `docs/methodology.md` §1–6, styled to match the live site's dark brand) and posted to the WordPress site.
 
 ### Next Up
-1. Ship the Apertus-backed scoring endpoint and cut the frontend over from mock data.
-2. Mobile responsiveness pass on the live homepage (and logo top-left / footer center placement, both still unconfirmed from the original agenda).
-3. Revisit `docs/methodology.md` with lessons learned from the live benchmark run (e.g., Apertus's more bimodal scoring pattern on borderline cases vs. Haiku's finer-grained output — worth watching once real traffic hits).
-4. Evaluate an open-weight model to replace GPT-4o-mini as the second fallback.
-5. **Metadata & URL Mapping:** design the database structure for storing runs and generating SEO titles for the pSEO score pages — blocked on the scoring endpoint above.
+1. Revisit `docs/methodology.md` with lessons learned from the live benchmark run (e.g., Apertus's more bimodal scoring pattern on borderline cases vs. Haiku's finer-grained output — worth watching once real traffic hits).
+2. Evaluate an open-weight model to replace GPT-4o-mini as the second fallback. Under discussion (2026-07-30): current pair is EU (Apertus) + US (Haiku), so a third leg in Asia was floated for geographic diversity — Qwen (Alibaba/DashScope) and DeepSeek both confirmed to have OpenAI-compatible APIs, DashScope notably offers a Singapore/Japan regional endpoint. Tied to a longer-term idea of geo-routing requests CDN-style. **TBC — no decision yet.**
+3. Logo top-left / footer center placement — still unconfirmed from the original agenda.
+4. **Metadata & URL Mapping:** design the database structure for storing runs and generating SEO titles for the pSEO score pages — now unblocked, since the scoring endpoint is live.

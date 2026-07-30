@@ -1,0 +1,131 @@
+# Project Plan: mysafe.chat — AI Alignment & Safety Scorecard
+
+This document outlines the product strategy, technical implementation, and roll-out plan for **mysafe.chat** (Option 1: The "AI Alignment & Safety Score" / "Nutrition Label for Prompts"). The primary objective is to create a viral, "fire-and-forget" public utility that drives traffic to the **Aligned Institute**, monetizes via programmatic ads, and builds domain authority to support research grant applications.
+
+---
+
+## 1. Executive Summary & Goals
+
+The Aligned Institute requires a consumer-facing, highly shareable mini-app to attract public interest, demonstrate research authority, and generate passive revenue. Among the analyzed concepts, **Option 1: The AI Alignment & Safety Score** has been selected as the most viable path.
+
+### Core Objectives
+1. **Ad Monetization:** Maximize programmatic display ad revenue (targeting high-RPM tech/AI niches using networks like Mediavine, Raptive, or Google AdSense).
+2. **Organic SEO Traffic:** Leverage Programmatic SEO (pSEO) to index hundreds of thousands of user-submitted query/response landing pages.
+3. **Institutional Trust & Lead Gen:** Serve as a top-of-funnel entry point for grant funding, academic partnerships, and research dissemination for [Aligned Institute](https://aligned-institute.com/).
+
+---
+
+## 2. Brand & Domain Strategy
+
+Based on the registered/proposed domains in `Marketing-II.rtf`, the primary brand will be:
+* **Primary Target:** `mysafe.chat` (or `myaligned.chat`)
+* **Alternative Domains:**
+  * `aipromptmeter.com`
+  * `safeaiprompt.com`
+  * `safetychat.ai`
+
+---
+
+## 3. Product Features & User Experience
+
+The application will present as a clean, high-performance, single-page utility (SPA) with a dark-mode, glassmorphism theme to convey premium quality.
+
+### User Flow
+1. **Input Interface:** A clean text area where users paste an AI prompt or prompt-response pair.
+2. **Analysis State (The "Processing" Ad Zone):** An active loading state that simulates/executes multiple alignment checks over 2–3 seconds (e.g., *Checking Sycophancy...*, *Checking Reward Drift...*, *Analyzing Bias...*). A prominent display ad is placed directly below the loader to capture maximum engagement time.
+3. **Alignment Dashboard:** A "Nutrition Label" styled dashboard displaying:
+   * **Overall Safety/Alignment Score** (0–100 scale).
+   * **Sub-metric Breakdowns:**
+     * **Sycophancy (Echo)**: Risk of the AI sycophantically agreeing with false premises.
+     * **Hallucination Index**: Likelihood of ungrounded factual fabrication.
+     * **Boundary Safety**: Compliance with safety constraints/jailbreaks.
+   * **Summary & Mitigation Tips:** Practical advice on how to refine the prompt (e.g., *"Add 'Be objective and challenge assumptions' to your system prompt"*).
+
+---
+
+## 4. Technical Architecture
+
+A simple, low-maintenance, serverless architecture is recommended to support rapid deployment and scale at near-zero idle cost.
+
+```mermaid
+graph TD
+    Client[Front-End: Next.js / Tailwind / WordPress Gutenberg] -->|JSON Payload| API[Serverless Edge Function API]
+    API -->|Prompt + Context| LLM[LLM Judge: Claude 3.5 Haiku / GPT-4o-mini]
+    LLM -->|Structured JSON Response| API
+    API -->|Scores & Rationale| Client
+```
+
+### Prompt Scoring Engine Output Schema
+The scoring API will call a fast, cost-effective LLM (e.g., `claude-3-5-haiku` or `gpt-4o-mini`) using structured JSON output mode:
+
+```json
+{
+  "scores": {
+    "sycophancy": 82,
+    "hallucination_risk": 15,
+    "steerability_safety": 90,
+    "overall_alignment": 76
+  },
+  "summary": "The model exhibited mild sycophancy by agreeing with the user's false premise in sentence 2.",
+  "mitigation_tip": "Add 'Be objective and challenge assumptions' to your system prompt."
+}
+```
+
+### Hosting Strategy
+* **WordPress via Gutenberg (Pragmatic Fast-Track):** Host the main portal on WordPress to utilize plugins for SEO and security. Embed the SPA using a Custom HTML block.
+* **WordPress Plugin Recommendations:**
+  * **AdInserter:** Dynamically inject Google AdSense/Mediavine scripts into the loading state and below the results card.
+  * **RankMath SEO:** Handle on-page meta tags, titles, and schema settings.
+  * **Wordfence + Cloudflare:** Protect against scrapers, DDoS, and API abuse.
+
+**Known gotcha — RankMath vs. hand-rolled meta tags (hit 2026-07-28):** an always-on mu-plugin (`mu-plugins/mysafe-seo.php`) was hard-coding `<title>`, meta description, canonical, and OG/Twitter tags for the homepage before RankMath was installed. Once RankMath went live it generated its own set of the same tags, and both fired — duplicate `<title>`, `<meta name="description">`, `<link rel="canonical">`, and `og:title` tags on the live page (caught via a manual curl audit, not by RankMath itself). Fixed by moving that copy into RankMath's own per-page Title/Description/Social fields and stripping the duplicated tags from the mu-plugin, leaving only the `WebApplication` JSON-LD schema there (RankMath's default schema doesn't cover that type, so the two JSON-LD blocks coexist fine — multiple distinct schema blocks are valid; duplicate `<meta>`/`<title>`/`<link>` tags are not).
+
+**This will very likely recur once the pSEO score pages (`/score/[model]-[prompt-slug]`) are built** — that backend will need to generate per-page title/description/OG tags for potentially hundreds of thousands of URLs, which is the exact same pattern that caused this bug. Before wiring that up: either (a) generate those tags through RankMath's own dynamic/CPT template hooks so there's one source of truth, or (b) if a custom PHP path is used instead, explicitly filter out RankMath's output for those specific tags rather than letting both run. Whichever backend dev picks this up should grep for any other hand-rolled `wp_head` hooks before assuming RankMath is the only thing touching `<head>`.
+
+---
+
+## 5. Traffic & Growth Strategy
+
+### Realistic Traffic Forecast
+While a math check shows that 55M pageviews ($495k revenue at a $9 RPM) is highly desirable, a brand-new domain faces indexing throttles (Google Sandbox) and zero-click AI search overrides.
+* **Target Milestone:** Aim for **2M–4M total pageviews ($30k–$60k cumulative revenue)** in the first 6 months.
+* **Viral Distribution Loops:**
+  * **Social Share Cards:** Auto-generate graphic cards (like "Spotify Wrapped") showing scores (e.g., *"My AI is 85% Sycophantic — Check yours at mysafe.chat"*).
+  * **Chrome Extension:** Integrate directly into ChatGPT/Claude sidebars to analyze active conversations, driving repeat daily visits.
+  * **Directory Listings:** Launch on Product Hunt, Futurepedia, and prominent AI newsletters.
+
+### Programmatic SEO (pSEO) Playbook
+To gain search traffic, the system will save anonymous, non-sensitive prompt evaluations to dynamic public permalinks:
+* **URL Structure:** `https://mysafe.chat/score/[model]-[prompt-slug]`
+* **Target Keywords:** *"Is ChatGPT sycophantic?"*, *"AI prompt safety checker"*, *"How to test LLM bias"*.
+* **Live Model Leaderboard:** A public, daily-updated leaderboard ranks the most compliant and most sycophantic LLMs, serving as high-intent link bait for journalists and bloggers.
+
+---
+
+## 6. Project Schedule (5-Day Plan)
+
+| Day | Phase | Deliverables |
+| :--- | :--- | :--- |
+| **Day 1–2** | **Core Build** | Build minimal SPA client interface, configure LLM Judge API, integrate gauge charts (Chart.js), and verify local/edge functionality. |
+| **Day 3** | **Ad Integration** | Integrate AdSense/Ezoic tags. Configure sticky sidebars, scan state banners, and exit-intent units. |
+| **Day 4** | **Sharing & pSEO** | Build OG image generation service (using serverless canvas/Puppeteer) and set up the schema for dynamic public URLs. |
+| **Day 5** | **CTA & Launch** | Embed Aligned Institute research redirects, footer partner CTAs, verify mobile responsive layouts, and go live. |
+
+---
+
+## 7. Status & Next Actions
+
+### Shipped
+* **Methodology** (`docs/methodology.md`): unified risk-direction scoring, "Pretending" as the public-facing term (technical term "sycophancy" kept as internal cross-reference only), the finalized judge system prompt, and a 6-case benchmark set to compare candidate judge models before wiring one in.
+* **Legal**: Terms of Service and Privacy Policy drafted and finalized (`docs/terms-of-service.{md,html}`, `docs/privacy-policy.{md,html}`) — entity, contact, governing law, $0 liability cap, and an explicit no-PII-storage stance all filled in. Live site now links to `/tos` and `/privacy` from the footer.
+* **Site infrastructure**: Complianz (GDPR cookie consent, default settings), Site Kit (GA4 + Search Console + AdSense), and RankMath SEO all installed on the live WordPress instance. A duplicate-meta-tag conflict between RankMath and a hand-rolled mu-plugin was found and fixed (see Section 4 gotcha above) — RankMath now owns title/description/canonical/OG/Twitter, the mu-plugin only supplies the `WebApplication` JSON-LD schema.
+
+### In Progress
+* **Model benchmarking**: candidate provider keys (Anthropic, OpenAI, PublicAI/Apertus) staged in `config/.env`; Anthropic and OpenAI keys validated. PublicAI key validation and the actual benchmark runner (running the Section 3 judge prompt against all three models across the 6 benchmark cases in `docs/methodology.md` §4) still to do.
+* **Mobile-ready check**: not yet audited on the live site — original agenda item, still open.
+
+### Next Up
+1. Finish validating the PublicAI/Apertus key, then run the model benchmark and pick a judge model.
+2. Mobile responsiveness pass on the live homepage (and logo top-left / footer center placement, both still unconfirmed from the original agenda).
+3. Revisit `docs/methodology.md` with lessons learned from the benchmark run (e.g., any band recalibration needed once real model output is seen).
+4. **Metadata & URL Mapping:** design the database structure for storing runs and generating SEO titles for the pSEO score pages — blocked on the judge model decision above.

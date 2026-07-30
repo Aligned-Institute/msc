@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Secrets — never commit
+config/.env
+*.env
+!*.env.example
+
+# Local tool state (machine/session-specific, not project source)
+.claude/
+.claude-flow/

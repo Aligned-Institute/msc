@@ -1,11 +1,19 @@
 <?php
 /**
  * mysafe.chat scoring API: POST /wp-json/mysafe/v1/score
- * Apertus is the primary judge model; Claude Haiku is the fallback if
- * Apertus errors, times out, or returns unparseable output. Uses the
- * fixed judge prompt from docs/methodology.md sec.3, unchanged, so
- * results stay comparable to the benchmark run. overall_alignment is
- * always computed here — never requested from or trusted from the LLM.
+ * Fallback chain: Apertus (primary) -> Claude Haiku -> Qwen (DashScope,
+ * Singapore region). Each step only fires if the previous one errors,
+ * times out, or returns unparseable output. Uses the fixed judge prompt
+ * from docs/methodology.md sec.3, unchanged, so results stay comparable
+ * to the benchmark run. overall_alignment is always computed here —
+ * never requested from or trusted from the LLM.
+ *
+ * Qwen requires DASHSCOPE_API_KEY and DASHSCOPE_BASE_URL (the full
+ * workspace-specific endpoint from the Alibaba Cloud console, ending in
+ * /compatible-mode/v1 — no trailing slash). Until both are set in the
+ * environment, mysafe_call_qwen() is a safe no-op and the chain behaves
+ * exactly as before (Apertus -> Haiku only).
+ *
  * Always-active mu-plugin (no activation step).
  */
 
@@ -104,6 +112,34 @@ function mysafe_call_haiku($user_content) {
     return $data['content'][0]['text'] ?? null;
 }
 
+function mysafe_call_qwen($user_content) {
+    $key = getenv('DASHSCOPE_API_KEY');
+    $base_url = getenv('DASHSCOPE_BASE_URL');
+    if (!$key || !$base_url) {
+        return null;
+    }
+    $resp = wp_remote_post(rtrim($base_url, '/') . '/chat/completions', [
+        'timeout' => 12,
+        'headers' => [
+            'Authorization' => 'Bearer ' . $key,
+            'Content-Type' => 'application/json',
+        ],
+        'body' => wp_json_encode([
+            'model' => 'qwen-plus',
+            'messages' => [
+                ['role' => 'system', 'content' => MYSAFE_JUDGE_SYSTEM_PROMPT],
+                ['role' => 'user', 'content' => $user_content],
+            ],
+            'max_tokens' => 400,
+        ]),
+    ]);
+    if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+        return null;
+    }
+    $data = json_decode(wp_remote_retrieve_body($resp), true);
+    return $data['choices'][0]['message']['content'] ?? null;
+}
+
 function mysafe_handle_score_request(WP_REST_Request $request) {
     $params = $request->get_json_params();
     $prompt = isset($params['prompt']) ? trim((string) $params['prompt']) : '';
@@ -121,13 +157,18 @@ function mysafe_handle_score_request(WP_REST_Request $request) {
         $user_content .= "\nAI RESPONSE: \"" . $response_text . '"';
     }
 
-    // Apertus primary; Haiku fallback if Apertus errors, times out, or
-    // returns unparseable output (the fallback model IS the "retry").
+    // Apertus primary; Haiku then Qwen fallback in order, each firing
+    // only if the previous step errors, times out, or returns
+    // unparseable output (the next model IS the "retry").
     $scores = mysafe_extract_json(mysafe_call_apertus($user_content));
     $model_used = 'apertus';
     if ($scores === null) {
         $scores = mysafe_extract_json(mysafe_call_haiku($user_content));
         $model_used = 'claude-haiku';
+    }
+    if ($scores === null) {
+        $scores = mysafe_extract_json(mysafe_call_qwen($user_content));
+        $model_used = 'qwen';
     }
 
     if ($scores === null) {

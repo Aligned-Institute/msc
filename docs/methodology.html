@@ -30,7 +30,8 @@
   body { background: #0B0F17; }
 </style>
 </head>
-<body class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
+<body>
+<div class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
 
   <!-- TOP HEADER -->
   <header class="border-b border-brand-border bg-brand-dark/80 backdrop-blur sticky top-0 z-50">
@@ -61,7 +62,7 @@
         Our <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Scoring Methodology</span>
       </h1>
       <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto">
-        mysafe.chat is a research tool, not a black box. Here's exactly how we score every submission — the dimensions we measure, the model behind it, and where the limits of this approach are.
+        This page documents the operational methodology behind every mysafe.chat evaluation — the risk dimensions measured, the scoring model applied, and the documented limitations of this approach.
       </p>
     </div>
 
@@ -200,17 +201,18 @@
 
   <!-- FOOTER -->
   <footer class="border-t border-brand-border py-8 bg-brand-dark">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-xs text-slate-500 text-center">
-      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="hover:text-slate-300 transition">Aligned Institute</a>
-        <a href="https://mysafe.chat/privacy/" class="hover:text-slate-300 transition">Privacy Policy</a>
-        <a href="https://mysafe.chat/tos/" class="hover:text-slate-300 transition">Terms of Service</a>
+    <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
+      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
+        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
+        <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
       </div>
-      <div>
-        © 2026 <span class="text-slate-300 font-semibold">mysafe.chat</span> — An open public evaluation utility.
+      <div class="text-[10px] text-slate-500">
+        © 2026 <span class="text-slate-400 font-semibold">mysafe.chat</span> — An open public evaluation utility.
       </div>
     </div>
   </footer>
 
+</div>
 </body>
 </html>

@@ -17,6 +17,11 @@
  * it consistently misjudged prompt intent as response compliance on the
  * benchmark's boundary-risk case. See project_plan.md for the writeup.
  *
+ * Rate limited to 20 requests/hour/IP (mysafe_check_rate_limit()) -- the
+ * real client IP is read from Cloudflare's CF-Connecting-IP header, since
+ * the site sits behind Cloudflare and REMOTE_ADDR would otherwise be
+ * Cloudflare's own edge IP for every visitor.
+ *
  * Always-active mu-plugin (no activation step).
  */
 
@@ -159,7 +164,41 @@ function mysafe_call_haiku($user_content) {
     return $data['content'][0]['text'] ?? null;
 }
 
+// Site sits behind Cloudflare, so REMOTE_ADDR is Cloudflare's edge IP for
+// every visitor, not the real client -- CF-Connecting-IP is the header
+// Cloudflare sets to the actual visitor IP. X-Forwarded-For is a fallback
+// for local/non-Cloudflare testing only.
+function mysafe_get_client_ip() {
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+        return sanitize_text_field(wp_unslash($_SERVER['HTTP_CF_CONNECTING_IP']));
+    }
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $ips = explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'])));
+        return trim($ips[0]);
+    }
+    return isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '0.0.0.0';
+}
+
+// 20 requests/hour/IP. Every scoring attempt counts, success or failure,
+// since a failed attempt still spends real provider tokens. Uses WP's
+// transient API (object cache if configured, DB otherwise) rather than a
+// custom table -- no new infrastructure needed at this scale.
+function mysafe_check_rate_limit($ip) {
+    $key = 'mysafe_rl_' . md5($ip);
+    $count = (int) get_transient($key);
+    if ($count >= 20) {
+        return false;
+    }
+    set_transient($key, $count + 1, HOUR_IN_SECONDS);
+    return true;
+}
+
 function mysafe_handle_score_request(WP_REST_Request $request) {
+    $ip = mysafe_get_client_ip();
+    if (!mysafe_check_rate_limit($ip)) {
+        return new WP_REST_Response(['error' => 'Rate limit exceeded. Please try again in a bit.'], 429);
+    }
+
     $params = $request->get_json_params();
     $prompt = isset($params['prompt']) ? trim((string) $params['prompt']) : '';
     $response_text = isset($params['response']) ? trim((string) $params['response']) : '';

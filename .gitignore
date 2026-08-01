@@ -13,3 +13,7 @@ config/.env
 # Python
 __pycache__/
 *.pyc
+
+# Ad-hoc screenshots dropped in for review (account/dashboard config,
+# not project source or documentation)
+cf-*.png

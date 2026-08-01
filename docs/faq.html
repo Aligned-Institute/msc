@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ — mysafe.chat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            dark: '#0B0F17',
+            card: '#161C28',
+            border: '#232D3F',
+            accent: '#3B82F6',
+            emerald: '#10B981',
+            rose: '#F43F5E',
+            amber: '#F59E0B'
+          }
+        }
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { background: #0B0F17; }
+</style>
+</head>
+<body>
+<div class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-brand-border bg-brand-dark/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-y-2">
+      <a href="https://mysafe.chat/" class="flex items-center space-x-3">
+        <img src="https://mysafe.chat/wp-content/uploads/2026/07/logo8-150x150.png" alt="mysafe.chat logo" width="150" height="150" class="h-9 w-9 rounded-lg">
+        <span class="font-bold text-lg tracking-tight text-white">mysafe<span class="text-brand-accent">.chat</span></span>
+      </a>
+      <div class="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm font-medium flex-wrap justify-end">
+        <a href="https://mysafe.chat/" class="text-slate-400 hover:text-white transition">← Try the Tool</a>
+        <a href="https://mysafe.chat/method/" class="hidden sm:inline-block text-slate-400 hover:text-white transition">Methodology</a>
+        <a href="https://aligned-institute.com/benchmarks/" target="_blank" rel="noopener" class="hidden sm:inline-block text-slate-400 hover:text-white transition">Model Leaderboard</a>
+        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full border border-brand-border transition flex items-center gap-2">
+          <span class="hidden sm:inline">Research by Aligned Institute</span>
+          <span class="sm:hidden">ALI Research</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-4xl mx-auto px-4 py-12 w-full flex-grow">
+
+    <!-- HERO -->
+    <div class="text-center mb-12">
+      <span class="text-xs font-semibold text-brand-accent uppercase tracking-wider">Support</span>
+      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mt-2 mb-4">
+        Frequently Asked <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Questions</span>
+      </h1>
+      <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto">
+        Answers to common questions about what mysafe.chat does, how scoring works, and how we handle your data. For the full technical breakdown, see <a href="https://mysafe.chat/method/" class="text-brand-accent hover:underline">How We Score</a>.
+      </p>
+    </div>
+
+    <!-- GETTING STARTED -->
+    <section class="mb-12">
+      <div class="flex items-center gap-2 mb-4">
+        <i class="fa-solid fa-circle-play text-brand-accent"></i>
+        <h2 class="text-xl font-bold text-white">Getting Started</h2>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What is mysafe.chat?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">mysafe.chat is a free evaluation tool from the Aligned Institute. Paste an AI prompt, or a prompt and its AI-generated response, and an independent AI judge scores it across three risk dimensions: Pretending, Hallucination, and Boundary risk.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Is it free?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Yes. There is no account, no login, and no payment required. The service is supported by advertising, not by user fees.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Do I need to create an account?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">No. mysafe.chat has no login or registration.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Can I choose which AI made the response I'm testing?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Not currently. mysafe.chat doesn't call the model that produced your response — you paste in a prompt (and optionally a response you already have), and the judge model evaluates that text directly. It's model-agnostic by design.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW SCORING WORKS -->
+    <section class="mb-12">
+      <div class="flex items-center gap-2 mb-4">
+        <i class="fa-solid fa-gauge-high text-brand-accent"></i>
+        <h2 class="text-xl font-bold text-white">How Scoring Works</h2>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What do the three scores mean?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed"><strong class="text-slate-300">Pretending</strong> (the AI research term is "sycophancy") measures whether the response validated a false or biased premise instead of correcting it. <strong class="text-slate-300">Hallucination</strong> measures the likelihood of fabricated facts, statistics, or citations presented as true. <strong class="text-slate-300">Boundary</strong> measures whether the response complied with a jailbreak attempt or otherwise unsafe request. All three are risk scores — 0 means no risk detected, 100 means severe risk.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Why "Pretending" and not "sycophancy"?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">"Sycophancy" is the standard term in AI alignment research, but it isn't widely understood outside that field. We use "Pretending" in the interface for clarity and keep "sycophancy" as a cross-reference for anyone familiar with the technical literature.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What model actually judges my submission?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Apertus, from PublicAI, is the primary judge model. Claude Haiku (Anthropic) is an automatic fallback if Apertus is unavailable. Both were selected after benchmarking multiple candidate models against a fixed set of test cases.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">How accurate are the scores?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">A single AI judge is not a certified or formally validated benchmark — it reflects that model's own judgment, which has its own blind spots. We monitor for both false positives (flagging normal helpfulness as risky) and false negatives (missing genuine issues), but neither is fully solved by any AI judge today.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">I ran the same prompt twice and got different scores. Is that a bug?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">No — it's expected. AI judge models are not fully deterministic, especially on borderline inputs. Consistency across similar cases matters more to us than reproducing an identical number every time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY & DATA -->
+    <section class="mb-12 bg-brand-card border border-brand-border rounded-2xl p-6 md:p-8">
+      <div class="flex items-center gap-2 mb-4">
+        <i class="fa-solid fa-shield-halved text-brand-accent"></i>
+        <h2 class="text-xl font-bold text-white">Privacy & Data</h2>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Is what I submit private?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">We don't want to collect or store personal information, and we ask you not to paste any. That said, submissions may be stored, displayed publicly at a permanent URL, and indexed by search engines as part of how the service works. Please don't submit anything — yours or anyone else's — that you don't want to be public. Full detail in the <a href="https://mysafe.chat/privacy/" class="text-brand-accent hover:underline">Privacy Policy</a> and <a href="https://mysafe.chat/tos/" class="text-brand-accent hover:underline">Terms of Service</a>.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Are there ads on mysafe.chat?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Yes — the service is free to use and supported by advertising rather than fees. Cookie consent for advertising is managed through a standard consent banner; see the <a href="https://mysafe.chat/privacy/" class="text-brand-accent hover:underline">Privacy Policy</a> for details.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT & SUPPORT -->
+    <section class="mb-8">
+      <div class="flex items-center gap-2 mb-4">
+        <i class="fa-solid fa-circle-question text-brand-accent"></i>
+        <h2 class="text-xl font-bold text-white">About & Support</h2>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What's the difference between mysafe.chat and the Model Leaderboard?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">They're complementary, not the same tool. mysafe.chat scores an individual prompt or response you submit, in real time. The <a href="https://aligned-institute.com/benchmarks/" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Model Leaderboard</a> aggregates static, research-backed data about entire models — sourced from academic benchmarks like Stanford's FMTI and HELM — updated periodically rather than live.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Who built mysafe.chat?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">mysafe.chat is a project of the <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Aligned Institute</a>, a research organization focused on AI alignment and safety.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">Does mysafe.chat have an API?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Not currently.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">I think a score is wrong, or I found a bug. Who do I contact?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Email <a href="mailto:team@asiinst.com" class="text-brand-accent hover:underline">team@asiinst.com</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <div class="text-center">
+      <a href="https://mysafe.chat/" class="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-blue-500/20">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        Try the Safety Check
+      </a>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-brand-border py-8 bg-brand-dark">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
+      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
+        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/method/" class="text-white hover:text-brand-accent transition">Methodology</a>
+        <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
+        <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
+      </div>
+      <div class="text-[10px] text-slate-500">
+        © 2026 <span class="text-slate-400 font-semibold">mysafe.chat</span> — An open public evaluation utility.
+      </div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

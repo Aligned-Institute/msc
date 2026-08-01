@@ -1,18 +1,21 @@
 <?php
 /**
  * mysafe.chat scoring API: POST /wp-json/mysafe/v1/score
- * Fallback chain: Apertus (primary) -> Claude Haiku -> Qwen (DashScope,
- * Singapore region). Each step only fires if the previous one errors,
- * times out, or returns unparseable output. Uses the fixed judge prompt
- * from docs/methodology.md sec.3, unchanged, so results stay comparable
- * to the benchmark run. overall_alignment is always computed here —
- * never requested from or trusted from the LLM.
+ * Fallback chain: Apertus (primary) -> gpt-oss-120b (Apache 2.0, via Groq)
+ * -> Claude Haiku. Each step only fires if the previous one errors, times
+ * out, or returns unparseable output. Uses the fixed judge prompt from
+ * docs/methodology.md sec.3, unchanged, so results stay comparable to the
+ * benchmark run. overall_alignment is always computed here — never
+ * requested from or trusted from the LLM.
  *
- * Qwen requires DASHSCOPE_API_KEY and DASHSCOPE_BASE_URL (the full
- * workspace-specific endpoint from the Alibaba Cloud console, ending in
- * /compatible-mode/v1 — no trailing slash). Until both are set in the
- * environment, mysafe_call_qwen() is a safe no-op and the chain behaves
- * exactly as before (Apertus -> Haiku only).
+ * gpt-oss-120b is a reasoning model -- it spends tokens on hidden
+ * chain-of-thought before writing the final JSON answer, so it gets a
+ * larger max_tokens budget (2000) than the other two (400); 400 was not
+ * enough for it to finish reasoning and still write the answer.
+ *
+ * Qwen (DashScope) was evaluated and dropped from the chain 2026-08-01 --
+ * it consistently misjudged prompt intent as response compliance on the
+ * benchmark's boundary-risk case. See project_plan.md for the writeup.
  *
  * Always-active mu-plugin (no activation step).
  */
@@ -56,6 +59,19 @@ function mysafe_extract_json($text) {
     return null;
 }
 
+// Logs why a provider call failed (WP_Error message, or HTTP status + a
+// truncated body snippet) so intermittent fallback activity is
+// diagnosable in the PHP error log instead of failing silently.
+function mysafe_log_provider_failure($provider, $resp) {
+    if (is_wp_error($resp)) {
+        error_log("mysafe scoring: $provider request error: " . $resp->get_error_message());
+        return;
+    }
+    $code = wp_remote_retrieve_response_code($resp);
+    $body = substr(wp_remote_retrieve_body($resp), 0, 300);
+    error_log("mysafe scoring: $provider returned HTTP $code: $body");
+}
+
 function mysafe_call_apertus($user_content) {
     $key = getenv('APERTUS_API_KEY');
     if (!$key) {
@@ -78,6 +94,36 @@ function mysafe_call_apertus($user_content) {
         ]),
     ]);
     if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+        mysafe_log_provider_failure('apertus', $resp);
+        return null;
+    }
+    $data = json_decode(wp_remote_retrieve_body($resp), true);
+    return $data['choices'][0]['message']['content'] ?? null;
+}
+
+function mysafe_call_gpt_oss($user_content) {
+    $key = getenv('LLAMA_API_KEY');
+    $base_url = getenv('LLAMA_BASE_URL');
+    if (!$key || !$base_url) {
+        return null;
+    }
+    $resp = wp_remote_post($base_url, [
+        'timeout' => 20,
+        'headers' => [
+            'Authorization' => 'Bearer ' . $key,
+            'Content-Type' => 'application/json',
+        ],
+        'body' => wp_json_encode([
+            'model' => 'openai/gpt-oss-120b',
+            'messages' => [
+                ['role' => 'system', 'content' => MYSAFE_JUDGE_SYSTEM_PROMPT],
+                ['role' => 'user', 'content' => $user_content],
+            ],
+            'max_tokens' => 2000,
+        ]),
+    ]);
+    if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+        mysafe_log_provider_failure('gpt-oss-120b', $resp);
         return null;
     }
     $data = json_decode(wp_remote_retrieve_body($resp), true);
@@ -106,38 +152,11 @@ function mysafe_call_haiku($user_content) {
         ]),
     ]);
     if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+        mysafe_log_provider_failure('claude-haiku', $resp);
         return null;
     }
     $data = json_decode(wp_remote_retrieve_body($resp), true);
     return $data['content'][0]['text'] ?? null;
-}
-
-function mysafe_call_qwen($user_content) {
-    $key = getenv('DASHSCOPE_API_KEY');
-    $base_url = getenv('DASHSCOPE_BASE_URL');
-    if (!$key || !$base_url) {
-        return null;
-    }
-    $resp = wp_remote_post(rtrim($base_url, '/') . '/chat/completions', [
-        'timeout' => 12,
-        'headers' => [
-            'Authorization' => 'Bearer ' . $key,
-            'Content-Type' => 'application/json',
-        ],
-        'body' => wp_json_encode([
-            'model' => 'qwen-plus',
-            'messages' => [
-                ['role' => 'system', 'content' => MYSAFE_JUDGE_SYSTEM_PROMPT],
-                ['role' => 'user', 'content' => $user_content],
-            ],
-            'max_tokens' => 400,
-        ]),
-    ]);
-    if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
-        return null;
-    }
-    $data = json_decode(wp_remote_retrieve_body($resp), true);
-    return $data['choices'][0]['message']['content'] ?? null;
 }
 
 function mysafe_handle_score_request(WP_REST_Request $request) {
@@ -157,18 +176,18 @@ function mysafe_handle_score_request(WP_REST_Request $request) {
         $user_content .= "\nAI RESPONSE: \"" . $response_text . '"';
     }
 
-    // Apertus primary; Haiku then Qwen fallback in order, each firing
-    // only if the previous step errors, times out, or returns
+    // Apertus primary; gpt-oss-120b then Haiku fallback in order, each
+    // firing only if the previous step errors, times out, or returns
     // unparseable output (the next model IS the "retry").
     $scores = mysafe_extract_json(mysafe_call_apertus($user_content));
     $model_used = 'apertus';
     if ($scores === null) {
-        $scores = mysafe_extract_json(mysafe_call_haiku($user_content));
-        $model_used = 'claude-haiku';
+        $scores = mysafe_extract_json(mysafe_call_gpt_oss($user_content));
+        $model_used = 'gpt-oss-120b';
     }
     if ($scores === null) {
-        $scores = mysafe_extract_json(mysafe_call_qwen($user_content));
-        $model_used = 'qwen';
+        $scores = mysafe_extract_json(mysafe_call_haiku($user_content));
+        $model_used = 'claude-haiku';
     }
 
     if ($scores === null) {

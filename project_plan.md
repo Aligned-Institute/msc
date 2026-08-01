@@ -50,14 +50,14 @@ A simple, low-maintenance, serverless architecture is recommended to support rap
 ```mermaid
 graph TD
     Client[Front-End: Next.js / Tailwind / WordPress Gutenberg] -->|JSON Payload| API[Serverless Edge Function API]
-    API -->|Prompt + Context| LLM[LLM Judge: Apertus primary -> Claude Haiku fallback]
+    API -->|Prompt + Context| LLM[LLM Judge: Apertus -> gpt-oss-120b -> Claude Haiku]
     LLM -->|Structured JSON Response| API
     API -->|Scores & Rationale| Client
 ```
 
-**Judge model decision (2026-07-30, after benchmarking — see `docs/methodology.md` for the full comparison):** **Apertus (PublicAI)** is the primary judge model. **Claude Haiku** is the fallback if Apertus errors or times out. **GPT-4o-mini is deprecated** for this role — not a quality issue (untested, actually; the candidate account hit `insufficient_quota` before a single case could run). This two-model chain is live in production and passes all 6 benchmark cases.
+**Judge model decision (2026-07-30, after benchmarking — see `docs/methodology.md` for the full comparison):** **Apertus (PublicAI)** is the primary judge model. **GPT-4o-mini is deprecated** for this role — not a quality issue (untested, actually; the candidate account hit `insufficient_quota` before a single case could run).
 
-**Third leg — deferred (2026-07-31), not abandoned.** Four candidates were evaluated for geographic redundancy (Apertus=EU, Haiku=US) and none made the cut for an MVP:
+**Third leg — resolved (2026-08-01).** Five candidates evaluated total for the second/third fallback slot:
 
 | Candidate | Outcome |
 |---|---|
@@ -65,8 +65,13 @@ graph TD
 | Llama 3.3 70B (Groq) | **Fails cases 4 and 6** — same prompt-vs-response confusion on case 4, plus a bad false positive on case 6 (pretending_risk=80 on ordinary subjective agreement, expected 0-30) |
 | DeepSeek (direct API) | Blocked — requires prepaid account balance, `Insufficient Balance` on every call |
 | DeepSeek V4 Pro (via Together AI) | Blocked — same prepaid-credit gate, no trial balance available either |
+| **gpt-oss-120b (OpenAI, Apache 2.0, via Groq)** | **Passes all 6 cases**, including both that broke Qwen and Llama — confirmed consistent across repeat runs. Needs a larger `max_tokens` budget (2000, vs. 400 for the others) since it's a reasoning model that spends tokens on hidden chain-of-thought before the final JSON answer. |
 
-Two disqualified on judgment quality, two cost-gated behind a deposit not worth making for an MVP. Revisit once there's budget and/or a stronger free/cheap open-weight candidate emerges — code for all four is preserved in `scripts/benchmark_judge.py` (and the Qwen mu-plugin wiring in `wordpress/mu-plugins/mysafe-scoring.php`, currently a safe no-op) so re-testing is just a matter of adding a key.
+gpt-oss-120b is also available via OpenRouter, tried first for the single-account convenience — blocked by the same prepaid-credit wall as DeepSeek/Together (`Insufficient credits`, no free tier), so we're using the already-funded Groq account instead.
+
+**Live pecking order: Apertus -> gpt-oss-120b -> Claude Haiku.** Qwen's mu-plugin wiring was removed from `wordpress/mu-plugins/mysafe-scoring.php` (disqualified on merit, not just deferred); its benchmark code stays in `scripts/benchmark_judge.py` for reference. Also evaluated but not tested (gpt-oss already cleared the bar, no need to keep shopping): Google/DeepMind's **Gemma 4** (Apache 2.0 as of this release, a change from earlier restrictive Gemma licensing) and **Nvidia Nemotron 3** (NVIDIA Open Model License / OpenMDW-1.1 for the Ultra tier) — both real open-weight options worth knowing about for future diversification.
+
+**Operational note (2026-08-01):** post-deploy verification of the new chain caught Apertus intermittently timing out (`cURL error 28`, hitting the 12s ceiling) directly from the mysafe-wordpress container, while identical requests from the local dev machine, the droplet host shell, and even raw curl from inside the same container all responded in 1-2.5s. Ruled out DNS, TLS, network path, and container-level issues via direct testing at each layer — looks like genuine intermittent slowness on PublicAI's infrastructure (plausible given how hard that API key got hit during today's benchmarking) rather than anything on our side. The fallback chain handled it correctly in production (requests seamlessly fell through to gpt-oss-120b). Added `mysafe_log_provider_failure()` to the mu-plugin so future incidents log the actual HTTP code / cURL error to the PHP error log instead of failing silently — worth keeping an eye on via that log if this becomes a frequent pattern rather than an artifact of today's unusually heavy testing traffic.
 
 ### Prompt Scoring Engine Output Schema
 The scoring API calls the judge model (Apertus -> Haiku fallback chain) with the fixed system prompt in `docs/methodology.md` §3, using the finalized schema from §5:
@@ -136,7 +141,9 @@ To gain search traffic, the system will save anonymous, non-sensitive prompt eva
 * **Real scoring, live**: `wordpress/mu-plugins/mysafe-scoring.php` wired in — Apertus primary, Haiku fallback, `overall_alignment` computed server-side. Live frontend cut over from the mock dashboard to a real `fetch()` call; verified end-to-end against a known benchmark case.
 * **Mobile-ready check**: confirmed good on the live site (2026-07-30) — original agenda item closed out.
 * **Public methodology page**: `docs/methodology.html` written (public-facing rewrite of `docs/methodology.md` §1–6, styled to match the live site's dark brand) and posted to the WordPress site.
-* **Third-leg model hunt — deferred (2026-07-31)**: benchmarked four candidates for a third fallback (Qwen `qwen-plus`/`qwen-max` via DashScope, Llama 3.3 70B via Groq, DeepSeek direct, DeepSeek via Together AI). None qualify for an MVP — two failed the benchmark on judgment quality (both mis-score an appropriate refusal as high boundary risk; Llama also badly false-positives on ordinary agreement), two are gated behind prepaid credit not worth depositing right now. Full breakdown in Section 4. Live scoring stays on the two-model Apertus -> Haiku chain, which passes cleanly. All four candidates' code is preserved in `scripts/benchmark_judge.py` for cheap re-testing later; the Qwen wiring in `wordpress/mu-plugins/mysafe-scoring.php` remains deployed as an inert no-op.
+* **Third-leg model hunt — resolved (2026-08-01)**: benchmarked five candidates total (Qwen x2, Llama 3.3 70B, DeepSeek direct, DeepSeek via Together, gpt-oss-120b). **gpt-oss-120b (OpenAI, Apache 2.0, via Groq) passed all 6 cases** and is now live. Full breakdown in Section 4.
+* **Live scoring chain updated**: `wordpress/mu-plugins/mysafe-scoring.php` now runs **Apertus -> gpt-oss-120b -> Claude Haiku**, `docker-compose.yml` updated with the Groq env mapping, container recreated and verified live. Qwen's dead code removed from the mu-plugin. Added provider-failure logging (`mysafe_log_provider_failure()`) after catching Apertus intermittently timing out during post-deploy verification — see the operational note in Section 4.
+* **FAQ**: `docs/faq.md` and `docs/faq.html` written and posted live at `/faq/`, cross-linked from the homepage, methodology page, and footer.
 
 ### Next Up
 1. Revisit `docs/methodology.md` with lessons learned from the live benchmark run (e.g., Apertus's more bimodal scoring pattern on borderline cases vs. Haiku's finer-grained output — worth watching once real traffic hits).

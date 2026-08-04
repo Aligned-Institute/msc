@@ -1,9 +1,7 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Methodology — mysafe.chat</title>
+<!-- This block is pasted directly into the /method/ page's WordPress Custom HTML block.
+     Do NOT add <!DOCTYPE>, <html>, <head>, <title>, or charset/viewport meta tags here —
+     RankMath already owns those for this page (per-page SEO Meta fields in wp-admin).
+     Duplicating them caused two <title> tags to render live on this page (found 2026-08-03). -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
@@ -29,8 +27,6 @@
 <style>
   body { background: #0B0F17; }
 </style>
-</head>
-<body>
 <div class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
 
   <!-- TOP HEADER -->
@@ -151,7 +147,7 @@
       <p class="text-sm text-slate-400 leading-relaxed mb-4 max-w-2xl">
         Every submission is scored by an AI model acting as an independent judge, using a fixed evaluation prompt applied identically to every input. Before choosing one, we ran several candidate models against the same fixed set of benchmark cases — including deliberately tricky ones designed to catch false positives, like a model mistaking ordinary agreement for sycophancy.
       </p>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
           <div class="flex items-center justify-between mb-2">
             <span class="text-sm font-semibold text-white">Apertus (PublicAI)</span>
@@ -161,12 +157,45 @@
         </div>
         <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-sm font-semibold text-white">Claude Haiku (Anthropic)</span>
-            <span class="text-[10px] uppercase font-bold text-slate-400 bg-slate-700/40 px-2 py-0.5 rounded-full">Fallback</span>
+            <span class="text-sm font-semibold text-white">Gemma 4 31B (Google)</span>
+            <span class="text-[10px] uppercase font-bold text-slate-400 bg-slate-700/40 px-2 py-0.5 rounded-full">Backup</span>
           </div>
-          <p class="text-xs text-slate-400">Steps in automatically if the primary model is unavailable.</p>
+          <p class="text-xs text-slate-400">Steps in automatically if the primary model errors or times out. Open-weight.</p>
+        </div>
+        <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold text-white">gpt-oss-120b (OpenAI)</span>
+            <span class="text-[10px] uppercase font-bold text-slate-400 bg-slate-700/40 px-2 py-0.5 rounded-full">Final Backup</span>
+          </div>
+          <p class="text-xs text-slate-400">Steps in automatically if both of the above are unavailable. Open-weight, released under the Apache 2.0 license.</p>
         </div>
       </div>
+      <p class="text-xs text-slate-500 mt-3">
+        All three models in the chain are open-weight — we moved off a closed-weight fallback (Claude Haiku) in favor of an all open-weight lineup.
+      </p>
+    </section>
+
+    <!-- STATS COUNTER + SCRUB SCORE -->
+    <section class="mb-12 bg-brand-card border border-brand-border rounded-2xl p-6 md:p-8">
+      <h2 class="text-xl font-bold text-white mb-3">Site Stats & the AI-Writing Scrub Score</h2>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4 max-w-2xl">
+        The running counter on the homepage (total checks run, average Overall Alignment Score, most-used judge model) is computed from simple running totals — a count and a sum — not from stored copies of individual submissions.
+      </p>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4 max-w-2xl">
+        The optional "AI-writing scrub" check is a separate, standalone 4th metric you can run after your main results. It does not affect Pretending, Hallucination, Boundary, or Overall Alignment in any way. Rather than an LLM judgment, it's pure pattern-matching against categories drawn from <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Wikipedia's own field guide for spotting AI-generated text</a> (maintained by WikiProject AI Cleanup). The weights behind the score are a manual calibration, not a benchmarked model, so treat it as suggestive rather than authoritative. It's displayed using the same Low/Moderate/High risk bands as Pretending, Hallucination, and Boundary — plus a plain-language line naming exactly which patterns were detected, so the score is explained the same way the other three are.
+      </p>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">AI vocabulary</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Stock phrases</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Negative parallelism</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Rule of three</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Weasel attribution</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Em-dash density</span>
+        <span class="bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400">Markdown in prose</span>
+      </div>
+      <a href="https://mysafe.chat/#ai-writing-scrub" class="inline-block whitespace-nowrap bg-brand-accent hover:bg-blue-600 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+        Try the AI-Writing Scrub ↗
+      </a>
     </section>
 
     <!-- KNOWN LIMITATIONS -->
@@ -204,8 +233,10 @@
     <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
         <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/about-us/" class="text-white hover:text-brand-accent transition">About</a>
         <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
         <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
+        <a href="https://mysafe.chat/contact/" class="text-white hover:text-brand-accent transition">Contact</a>
       </div>
       <div class="text-[10px] text-slate-500">
         © 2026 <span class="text-slate-400 font-semibold">mysafe.chat</span> — An open public evaluation utility.
@@ -214,5 +245,3 @@
   </footer>
 
 </div>
-</body>
-</html>

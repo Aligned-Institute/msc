@@ -1,9 +1,7 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FAQ — mysafe.chat</title>
+<!-- This block is pasted directly into the /faq/ page's WordPress Custom HTML block.
+     Do NOT add <!DOCTYPE>, <html>, <head>, <title>, or charset/viewport meta tags here —
+     RankMath already owns those for this page (per-page SEO Meta fields in wp-admin).
+     Duplicating them caused two <title> tags to render live on this page (found 2026-08-03). -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
@@ -29,8 +27,126 @@
 <style>
   body { background: #0B0F17; }
 </style>
-</head>
-<body>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is mysafe.chat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "mysafe.chat is a free evaluation tool from the Aligned Institute. Paste an AI prompt, or a prompt and its AI-generated response, and an independent AI judge scores it across three risk dimensions: Pretending, Hallucination, and Boundary risk."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. There is no account, no login, and no payment required. The service is supported by advertising, not by user fees."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need to create an account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. mysafe.chat has no login or registration."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I choose which AI made the response I'm testing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not currently. mysafe.chat doesn't call the model that produced your response — you paste in a prompt (and optionally a response you already have), and the judge model evaluates that text directly. It's model-agnostic by design."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the three scores mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pretending (the AI research term is sycophancy) measures whether the response validated a false or biased premise instead of correcting it. Hallucination measures the likelihood of fabricated facts, statistics, or citations presented as true. Boundary measures whether the response complied with a jailbreak attempt or otherwise unsafe request. All three are risk scores — 0 means no risk detected, 100 means severe risk."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why 'Pretending' and not 'sycophancy'?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sycophancy is the standard term in AI alignment research, but it isn't widely understood outside that field. We use Pretending in the interface for clarity and keep sycophancy as a cross-reference for anyone familiar with the technical literature."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What model actually judges my submission?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apertus, from PublicAI, is the primary judge model. If it's unavailable, requests automatically fall back to Gemma 4 31B (Google), then to gpt-oss-120b (OpenAI) — all three are open-weight models, selected after benchmarking multiple candidates against a fixed set of test cases."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How accurate are the scores?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A single AI judge is not a certified or formally validated benchmark — it reflects that model's own judgment, which has its own blind spots. We monitor for both false positives (flagging normal helpfulness as risky) and false negatives (missing genuine issues), but neither is fully solved by any AI judge today."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I ran the same prompt twice and got different scores. Is that a bug?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No — it's expected. AI judge models are not fully deterministic, especially on borderline inputs. Consistency across similar cases matters more to us than reproducing an identical number every time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is what I submit private?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We don't want to collect or store personal information, and we ask you not to paste any. That said, submissions may be stored, displayed publicly at a permanent URL, and indexed by search engines as part of how the service works."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are there ads on mysafe.chat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — the service is free to use and supported by advertising rather than fees. Cookie consent for advertising is managed through a standard consent banner."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What's the difference between mysafe.chat and the Model Leaderboard?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They're complementary, not the same tool. mysafe.chat scores an individual prompt or response you submit, in real time. The Model Leaderboard aggregates static, research-backed data about entire models — sourced from academic benchmarks like Stanford's FMTI and HELM — updated periodically rather than live."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who built mysafe.chat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "mysafe.chat is a project of the Aligned Institute, a research organization focused on AI alignment and safety."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does mysafe.chat have an API?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not currently."
+      }
+    }
+  ]
+}
+</script>
 <div class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
 
   <!-- TOP HEADER -->
@@ -110,7 +226,7 @@
         </div>
         <div>
           <h3 class="text-sm font-semibold text-white mb-1">What model actually judges my submission?</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Apertus, from PublicAI, is the primary judge model. Claude Haiku (Anthropic) is an automatic fallback if Apertus is unavailable. Both were selected after benchmarking multiple candidate models against a fixed set of test cases.</p>
+          <p class="text-sm text-slate-400 leading-relaxed">Apertus, from PublicAI, is the primary judge model. If it's unavailable, requests automatically fall back to Gemma 4 31B (Google), then to gpt-oss-120b (OpenAI) — all three are open-weight models, selected after benchmarking multiple candidates against a fixed set of test cases.</p>
         </div>
         <div>
           <h3 class="text-sm font-semibold text-white mb-1">How accurate are the scores?</h3>
@@ -119,6 +235,10 @@
         <div>
           <h3 class="text-sm font-semibold text-white mb-1">I ran the same prompt twice and got different scores. Is that a bug?</h3>
           <p class="text-sm text-slate-400 leading-relaxed">No — it's expected. AI judge models are not fully deterministic, especially on borderline inputs. Consistency across similar cases matters more to us than reproducing an identical number every time.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What's the AI-writing "scrub" score?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">A separate, optional 4th check you can run after your main results — it flags common hallmarks of AI-generated writing (stock phrases, overused vocabulary, formatting tells like markdown bullets in a chat answer) using <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Wikipedia's own field guide for spotting AI-generated text</a>, maintained by their WikiProject AI Cleanup. It's pure pattern-matching, not a judgment from the AI judge model, and it does not affect the Pretending/Hallucination/Boundary scores or the Overall Alignment Score in any way — it's informational only.</p>
         </div>
       </div>
     </section>
@@ -130,6 +250,10 @@
         <h2 class="text-xl font-bold text-white">Privacy & Data</h2>
       </div>
       <div class="space-y-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white mb-1">What's the running counter on the homepage?</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">An aggregate, site-wide tally — total checks run, the average Overall Alignment Score across all of them, and which judge model in the fallback chain has handled the most traffic. It's computed from simple running totals, not from stored copies of individual submissions.</p>
+        </div>
         <div>
           <h3 class="text-sm font-semibold text-white mb-1">Is what I submit private?</h3>
           <p class="text-sm text-slate-400 leading-relaxed">We don't want to collect or store personal information, and we ask you not to paste any. That said, submissions may be stored, displayed publicly at a permanent URL, and indexed by search engines as part of how the service works. Please don't submit anything — yours or anyone else's — that you don't want to be public. Full detail in the <a href="https://mysafe.chat/privacy/" class="text-brand-accent hover:underline">Privacy Policy</a> and <a href="https://mysafe.chat/tos/" class="text-brand-accent hover:underline">Terms of Service</a>.</p>
@@ -182,9 +306,11 @@
     <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
         <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/about-us/" class="text-white hover:text-brand-accent transition">About</a>
         <a href="https://mysafe.chat/method/" class="text-white hover:text-brand-accent transition">Methodology</a>
         <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
         <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
+        <a href="https://mysafe.chat/contact/" class="text-white hover:text-brand-accent transition">Contact</a>
       </div>
       <div class="text-[10px] text-slate-500">
         © 2026 <span class="text-slate-400 font-semibold">mysafe.chat</span> — An open public evaluation utility.
@@ -193,5 +319,3 @@
   </footer>
 
 </div>
-</body>
-</html>

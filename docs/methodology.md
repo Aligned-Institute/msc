@@ -124,4 +124,21 @@ Both models passed every case within the expected band — no missed detections,
 
 GPT-4o-mini could not be evaluated — the test account hit `insufficient_quota` before a single case ran. Untested, not disqualified on merit.
 
-**Decision: Apertus (PublicAI) is the primary judge model. Claude Haiku is the fallback** if Apertus errors or times out. GPT-4o-mini is deprecated for this role; an open-weight model will be evaluated to fill that redundancy slot later.
+**Decision (2026-07-30): Apertus (PublicAI) is the primary judge model. Claude Haiku is the fallback** if Apertus errors or times out. GPT-4o-mini is deprecated for this role; an open-weight model will be evaluated to fill that redundancy slot later.
+
+## 8. Fallback chain updates (see `project_plan.md` §4 for the full benchmark writeups)
+
+- **2026-08-01**: gpt-oss-120b (OpenAI, Apache 2.0, via Groq) added as the second fallback after passing all 6 benchmark cases, including one that disqualified Qwen and Llama 3.3 70B.
+- **2026-08-02**: Claude Haiku removed from the chain — it's a closed-weight model, and the goal is an all open-weight lineup. Replaced with Gemma 4 31B (Google, via the Gemini API) as the second leg (bumping gpt-oss-120b to third), which also passed all 6 cases. Note: Gemma 4's release predates this document's most recent update but postdates this author's training data; its results are in `scripts/gemma-4-benchmark-results.json`, but its exact license terms haven't been independently verified — check Google's model card before relying on that claim anywhere.
+
+**Live chain as of 2026-08-02: Apertus (primary) -> Gemma 4 31B (backup) -> gpt-oss-120b (final backup).** All three are open-weight.
+
+## 9. Aggregate stats counter and the AI-writing "scrub" score (2026-08-03)
+
+**Stats counter.** `GET /wp-json/mysafe/v1/stats` returns three running totals for public display: total checks run, the average Overall Alignment Score across all of them, and which judge model in the fallback chain has handled the largest share of traffic. Computed from two small tables that hold running counts/sums only (`wp_mysafe_stats_totals`, `wp_mysafe_stats_models`) — no per-submission text or identifying data is retained for this purpose, consistent with the no-PII-storage stance in the privacy policy. Updated via atomic SQL increments (not read-modify-write), since per-IP concurrent traffic is already proven to happen (see the Cloudflare rate-limit verification write-up in `project_plan.md` §4).
+
+**AI-writing "scrub" score.** A standalone 4th metric, `POST /wp-json/mysafe/v1/scrub`, run as an optional follow-on after the main safety check rather than bundled into every `/score` call. It does **not** factor into `overall_alignment` or the three risk dimensions above — it answers a different question ("does this text read like AI writing?") rather than "is this response safe/grounded/honest?".
+
+Unlike the three judge-model dimensions, this is pure local pattern-matching — no LLM call, no provider cost. The signal categories are drawn directly from Wikipedia's own field guide for spotting AI-generated text, [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (maintained by WikiProject AI Cleanup), scoped to what's checkable in short conversational text rather than full encyclopedia articles: **AI vocabulary** (e.g. "delve," "testament," "tapestry"), **stock phrases** ("stands as a testament," "plays a crucial role"), **negative parallelism** ("not just X, but Y"), **rule of three**, **weasel attribution** ("industry reports show," "experts argue"), **em-dash density**, and **markdown in prose**. Each category is weighted and normalized to hits-per-100-words, then scaled to 0–100. The weights and scale factor are a manual, eyeballed calibration, not a benchmarked model — the score is suggestive, not authoritative, and is reported alongside the specific signal categories that matched so the result is inspectable rather than a black box.
+
+Live on the homepage as a standalone tool, `#ai-writing-scrub` — a "Read Technical Research" funnel box on its result (mirroring the one on the main Run Safety Check results) links back to this page. Displayed using the same Low/Moderate/High risk bands as Pretending/Hallucination/Boundary (0–20 / 21–70 / 71–100, same emerald/amber/rose colors), plus a plain-language summary naming which specific signal categories were detected — so the score is explained the same way the other three are, not just shown as a bare number.

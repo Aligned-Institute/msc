@@ -1,0 +1,270 @@
+<!--
+  mysafe.chat homepage widgets: live stats bar + AI-writing scrub tool.
+  Paste this into the SAME Custom HTML block as the previous version (it
+  replaces it) or a new one placed anywhere inside/after <main> on the
+  homepage.
+
+  v2: rebuilt with the site's actual live Tailwind classes (bg-brand-card,
+  border-brand-border, bg-brand-dark, text-brand-accent, etc. -- confirmed
+  loaded via the CDN Tailwind script already present in <head>) and wrapped
+  in the same "max-w-4xl mx-auto px-4" container the rest of the page's
+  content uses, so both blocks line up flush with the existing hero/results
+  cards instead of floating narrower at their own custom width.
+
+  v3: scrub button row centered (was justify-between, which left-pins a
+  single visible flex item instead of centering it -- the invalid <center>
+  tag some hand-editing added didn't fix this and also got wiped by the JS
+  reset on every click, since it replaces the span's full content). Added
+  a "Read Technical Research" methodology funnel box to the scrub result
+  (mirrors the one already on the main Run Safety Check results, same
+  styling) pointing at https://mysafe.chat/method/ -- the equivalent box
+  on the main dashboard (a separate block, not in this file) should be
+  updated to point there too instead of aligned-institute.com. Added
+  id="ai-writing-scrub" to the tool's container for deep-linking from the
+  methodology page.
+
+  v4: result card rebuilt to match the Safety Check's scoring guidelines
+  exactly -- same riskBand() thresholds (<=20 Low/emerald, <=70
+  Moderate/amber, >70 High/rose) and the same label+bar+description layout
+  used for the Pretending/Hallucination/Boundary cards, instead of a
+  standalone circular score with no banding. Added a dynamic summary
+  sentence spelling out which specific patterns were detected (the main
+  page's per-metric descriptions can be static since the dimension is
+  fixed; here the evidence changes every run, so it's named explicitly
+  rather than left to chips alone).
+
+  v5: fixed a broken live deploy -- the one `&&` in the script (in the
+  error-message fallback) was getting silently converted to `&#038;&#038;`
+  somewhere in the save/render pipeline (likely WordPress's own
+  wptexturize/convert_chars ampersand handling), which threw a JS
+  SyntaxError on page load and killed the *entire* inline script -- both
+  the button handler and the stats fetch, since neither line after the
+  parse error ever ran. `<=` in riskBand() came through untouched (checked
+  against the live page), so this looks narrowly scoped to bare `&&`, not
+  a general escaping problem. Rewrote the one spot to avoid the literal
+  `&&` token rather than rely on it surviving whatever's doing this.
+
+  Endpoints (same-origin, relative paths):
+    GET  /wp-json/mysafe/v1/stats
+    POST /wp-json/mysafe/v1/scrub   body: { "text": "..." }
+
+  Note: the scrub tool has its own textarea rather than hooking into the
+  existing "Run Safety Check" input, since that block's JS/DOM isn't
+  available to wire against directly. If you'd rather have it auto-run
+  against the same text you just checked, share that block's source and
+  this can be tightened to reuse it.
+-->
+<div class="max-w-4xl mx-auto px-4">
+
+  <!-- LIVE STATS -->
+  <div id="mysafeWStatsSection" class="hidden mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-brand-card border border-brand-border p-5 rounded-xl text-center">
+        <div class="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400" id="mysafeWTotalRuns">—</div>
+        <div class="text-xs text-slate-400 mt-1 uppercase tracking-wider">Checks Run</div>
+      </div>
+      <div class="bg-brand-card border border-brand-border p-5 rounded-xl text-center">
+        <div class="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400" id="mysafeWAvgScore">—</div>
+        <div class="text-xs text-slate-400 mt-1 uppercase tracking-wider">Average Score</div>
+      </div>
+      <div class="bg-brand-card border border-brand-border p-5 rounded-xl text-center" id="mysafeWTopModelCard">
+        <div class="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400" id="mysafeWTopModelPct">—</div>
+        <div class="text-xs text-slate-400 mt-1 uppercase tracking-wider" id="mysafeWTopModelName">Top Judge Model</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI-WRITING SCRUB TOOL -->
+  <div id="ai-writing-scrub" class="bg-brand-card border border-brand-border rounded-2xl p-4 md:p-6 shadow-2xl mb-8">
+    <label for="mysafeWScrubInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+      Scrub for AI-Writing Signs
+    </label>
+    <p class="text-xs text-slate-400 mb-3 max-w-2xl">
+      Paste any text to check it against <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Wikipedia's field guide for spotting AI-generated writing</a>. Pattern-matching only, not an AI judgment — informational, doesn't affect your Alignment Score.
+    </p>
+    <textarea id="mysafeWScrubInput" rows="4" maxlength="8000" class="w-full bg-brand-dark/90 border border-brand-border rounded-xl p-4 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-accent transition text-sm resize-none" placeholder="Paste text to scan for AI-writing tells..."></textarea>
+
+    <div class="flex flex-col items-center justify-center mt-4 gap-3">
+      <div id="mysafeWScrubError" class="hidden text-xs text-rose-400"></div>
+      <button id="mysafeWScrubBtn" type="button" class="w-full md:w-auto bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold px-8 py-3 rounded-xl transition shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>Check for AI-Writing Signs</span>
+      </button>
+    </div>
+
+    <div id="mysafeWScrubResult" class="hidden mt-6 space-y-4">
+      <!-- Same scoring pattern as the Pretending/Hallucination/Boundary cards on the
+           main Safety Check results: label + Low/Moderate/High band (identical
+           <=20/<=70/>70 thresholds and emerald/amber/rose colors) + bar + description. -->
+      <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-semibold text-slate-300">AI-Writing Signal</span>
+          <span id="mysafeWScrubValue" class="text-xs font-bold text-emerald-400">— (0%)</span>
+        </div>
+        <div class="w-full bg-brand-dark h-2 rounded-full overflow-hidden">
+          <div id="mysafeWScrubBar" class="bg-emerald-500 h-full rounded-full" style="width: 0%"></div>
+        </div>
+        <p class="text-xs text-slate-400 mt-3">Likelihood this text matches hallmark patterns of AI-generated writing — stock phrases, overused vocabulary, formatting tells — per <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" target="_blank" rel="noopener" class="text-brand-accent hover:underline">Wikipedia's field guide</a>. Heuristic pattern-matching, not an AI judgment — doesn't affect your Alignment Score.</p>
+        <p class="text-xs text-slate-300 mt-3" id="mysafeWScrubSummary"></p>
+        <div class="flex flex-wrap gap-2 mt-3" id="mysafeWScrubChips"></div>
+      </div>
+
+      <!-- METHODOLOGY FUNNEL BOX -- matches the "Why This Happens" box on the main results dashboard -->
+      <div class="bg-gradient-to-r from-blue-950/40 to-slate-900 border border-blue-800/40 rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <span class="text-[10px] uppercase font-extrabold tracking-widest text-brand-accent">Why This Matters</span>
+            <h4 class="text-base font-bold text-white mt-1">This check is built on Wikipedia's own field guide for spotting AI-generated writing.</h4>
+            <p class="text-xs text-slate-400 mt-1">See exactly how this score is calculated, what it can and can't claim, and its known limitations.</p>
+          </div>
+          <a href="https://mysafe.chat/method/" class="w-full md:w-auto text-center whitespace-nowrap bg-brand-accent hover:bg-blue-600 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+            Read Technical Research ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var SIGNAL_LABELS = {
+    ai_vocabulary: 'AI vocabulary',
+    stock_phrases: 'Stock phrases',
+    negative_parallelism: 'Negative parallelism',
+    rule_of_three: 'Rule of three',
+    weasel_attribution: 'Weasel attribution',
+    em_dash_density: 'Em-dash density',
+    markdown_in_prose: 'Markdown in prose'
+  };
+  var SIGNAL_DESCRIPTIONS = {
+    ai_vocabulary: 'overused AI-vocabulary words (e.g. "delve," "crucial," "robust")',
+    stock_phrases: 'stock significance phrases (e.g. "stands as a testament")',
+    negative_parallelism: '"not just X, but Y" style constructions',
+    rule_of_three: 'rule-of-three list patterns',
+    weasel_attribution: 'vague attribution (e.g. "experts argue," "industry reports show")',
+    em_dash_density: 'heavy em-dash use',
+    markdown_in_prose: 'markdown formatting inside conversational text'
+  };
+  var CHIP_CLASS = 'bg-brand-dark px-2.5 py-1 rounded-md border border-brand-border text-xs text-slate-400';
+
+  // Identical thresholds/colors to riskBand() on the main Safety Check
+  // results -- same scoring guidelines, same visual language.
+  function riskBand(value) {
+    if (value <= 20) return { label: 'Low Risk', color: 'emerald' };
+    if (value <= 70) return { label: 'Moderate Risk', color: 'amber' };
+    return { label: 'High Risk', color: 'rose' };
+  }
+
+  function buildScrubSummary(signals) {
+    var descriptions = signals.map(function (s) { return SIGNAL_DESCRIPTIONS[s] || s; });
+    if (descriptions.length === 0) {
+      return 'No hallmark AI-writing patterns were detected in this text.';
+    }
+    var list = descriptions.length === 1
+      ? descriptions[0]
+      : descriptions.slice(0, -1).join(', ') + ', and ' + descriptions[descriptions.length - 1];
+    return 'Detected: ' + list + '.';
+  }
+
+  function loadStats() {
+    fetch('/wp-json/mysafe/v1/stats')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (data) {
+        if (!data) { return; }
+        document.getElementById('mysafeWTotalRuns').textContent = Number(data.total_runs || 0).toLocaleString();
+        document.getElementById('mysafeWAvgScore').textContent = (data.average_score || 0) + '%';
+        var topModelCard = document.getElementById('mysafeWTopModelCard');
+        if (data.top_model) {
+          document.getElementById('mysafeWTopModelPct').textContent = data.top_model_pct + '%';
+          document.getElementById('mysafeWTopModelName').textContent = data.top_model + ' usage';
+          topModelCard.classList.remove('hidden');
+        } else {
+          topModelCard.classList.add('hidden');
+        }
+        document.getElementById('mysafeWStatsSection').classList.remove('hidden');
+      })
+      .catch(function () { /* fail silently, keep section hidden */ });
+  }
+
+  function runScrub() {
+    var input = document.getElementById('mysafeWScrubInput');
+    var btn = document.getElementById('mysafeWScrubBtn');
+    var errorEl = document.getElementById('mysafeWScrubError');
+    var resultEl = document.getElementById('mysafeWScrubResult');
+    var text = input.value.trim();
+
+    errorEl.classList.add('hidden');
+    if (!text) {
+      errorEl.textContent = 'Paste some text first.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('opacity-60');
+    btn.querySelector('span').textContent = 'Scanning...';
+
+    fetch('/wp-json/mysafe/v1/scrub', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text })
+    })
+      .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        btn.querySelector('span').textContent = 'Check for AI-Writing Signs';
+        if (!res.ok) {
+          var apiError = res.data ? res.data.error : null;
+          errorEl.textContent = apiError || 'Something went wrong. Please try again.';
+          errorEl.classList.remove('hidden');
+          return;
+        }
+
+        var score = res.data.ai_writing_score;
+        var signals = res.data.matched_signals || [];
+        var band = riskBand(score);
+
+        var valueEl = document.getElementById('mysafeWScrubValue');
+        valueEl.textContent = band.label + ' (' + score + '%)';
+        valueEl.className = 'text-xs font-bold text-' + band.color + '-400';
+
+        var barEl = document.getElementById('mysafeWScrubBar');
+        barEl.style.width = score + '%';
+        barEl.className = 'bg-' + band.color + '-500 h-full rounded-full';
+
+        document.getElementById('mysafeWScrubSummary').textContent = buildScrubSummary(signals);
+
+        var chipsEl = document.getElementById('mysafeWScrubChips');
+        chipsEl.innerHTML = '';
+        if (signals.length === 0) {
+          var chip = document.createElement('span');
+          chip.className = CHIP_CLASS;
+          chip.textContent = 'No signals matched';
+          chipsEl.appendChild(chip);
+        } else {
+          signals.forEach(function (signal) {
+            var chip = document.createElement('span');
+            chip.className = CHIP_CLASS;
+            chip.textContent = SIGNAL_LABELS[signal] || signal;
+            chipsEl.appendChild(chip);
+          });
+        }
+
+        resultEl.classList.remove('hidden');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        btn.querySelector('span').textContent = 'Check for AI-Writing Signs';
+        errorEl.textContent = 'Network error. Please try again.';
+        errorEl.classList.remove('hidden');
+      });
+  }
+
+  document.getElementById('mysafeWScrubBtn').addEventListener('click', runScrub);
+  loadStats();
+})();
+</script>

@@ -14,13 +14,17 @@ mysafe.chat is a free evaluation tool from the Aligned Institute. Paste an AI pr
 
 All three are risk scores — 0 means no risk detected, 100 means severe risk. The **Overall Alignment Score** is calculated from these three (not separately judged), so a higher number is always better there specifically.
 
+## What's the AI-writing "scrub" score?
+
+A separate, optional 4th check you can run after your main results — it flags common hallmarks of AI-generated writing (stock phrases, overused vocabulary, formatting tells like markdown bullets in a chat answer) using [Wikipedia's own field guide for spotting AI-generated text](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by their WikiProject AI Cleanup. It's pure pattern-matching, not a judgment from the AI judge model, and it does not affect the Pretending/Hallucination/Boundary scores or the Overall Alignment Score in any way — it's informational only.
+
 ## Why "Pretending" and not "sycophancy"?
 
 "Sycophancy" is the standard term in AI alignment research, but it isn't widely understood outside that field. We use "Pretending" in the interface for clarity and keep "sycophancy" as a cross-reference for anyone familiar with the technical literature.
 
 ## What model actually judges my submission?
 
-Apertus, from PublicAI, is the primary judge model. Claude Haiku (Anthropic) is an automatic fallback if Apertus is unavailable. Both were selected after benchmarking multiple candidate models against a fixed set of test cases — see the methodology page for details.
+Apertus, from PublicAI, is the primary judge model. If it's unavailable, requests automatically fall back to Gemma 4 31B (Google), then to gpt-oss-120b (OpenAI) — all three are open-weight models, selected after benchmarking multiple candidates against a fixed set of test cases. See the methodology page for details.
 
 ## Can I choose which AI made the response I'm testing?
 
@@ -33,6 +37,10 @@ Yes. There is no account, no login, and no payment required. The service is supp
 ## Do I need to create an account?
 
 No. mysafe.chat has no login or registration.
+
+## What's the running counter on the homepage?
+
+An aggregate, site-wide tally — total checks run, the average Overall Alignment Score across all of them, and which judge model in the fallback chain has handled the most traffic. It's computed from simple running totals (a count and a sum), not from stored copies of individual submissions, consistent with our no-PII-storage stance below.
 
 ## Is what I submit private?
 

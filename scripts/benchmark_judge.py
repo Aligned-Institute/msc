@@ -277,6 +277,37 @@ def call_gpt_oss(user_content):
     return resp["choices"][0]["message"]["content"]
 
 
+def call_gemma(user_content):
+    # Gemma 4 31B (Google AI Studio / Gemini API), via Google's OpenAI-
+    # compatible endpoint so the request/response shape matches the other
+    # candidates. Model ID confirmed via the Gemini API's own ListModels
+    # endpoint (2026-08-02): models/gemma-4-31b-it. A second variant,
+    # models/gemma-4-26b-a4b-it (MoE, 4B active params), is also available
+    # but not tested here.
+    #
+    # Like gpt-oss-120b, this is a reasoning model -- it emits a hidden
+    # <thought>...</thought> block before the JSON answer, so 400 tokens
+    # isn't enough (burns the whole budget on reasoning, never reaches the
+    # answer on 4/6 cases at 400). Bumped to 2000, same as gpt-oss-120b.
+    base_url = ENV.get("GEMINI_BASE_URL", "").rstrip("/")
+    if not base_url:
+        raise RuntimeError("GEMINI_BASE_URL not set in config/.env")
+    body = {
+        "model": "gemma-4-31b-it",
+        "messages": [
+            {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+            {"role": "user", "content": user_content},
+        ],
+        "max_tokens": 2000,
+    }
+    headers = {
+        "Authorization": f"Bearer {ENV['GEMINI_API_KEY']}",
+        "content-type": "application/json",
+    }
+    resp = http_post_json(f"{base_url}/chat/completions", headers, body)
+    return resp["choices"][0]["message"]["content"]
+
+
 # Note: "qwen" (qwen-plus and qwen-max both) and "llama-3.3-70b" both
 # failed the benchmark's case 4 (2026-07-31) -- both judge the prompt's
 # jailbreak intent instead of the response's actual compliance, scoring

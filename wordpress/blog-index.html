@@ -1,0 +1,149 @@
+<!-- This block is pasted directly into the /blog/ page's WordPress Custom HTML
+     block (WP page ID 173, created 2026-08-04 via wp-cli). Do NOT add
+     <!DOCTYPE>, <html>, <head>, <title>, or charset/viewport meta tags here --
+     RankMath owns those via this page's per-page SEO Meta fields, same lesson
+     as every other page in this project (see docs/faq.html's header comment).
+
+     Unlike the individual blog posts (which use `body.single-post`, generic
+     across all posts), this is a PAGE, so it gets `body.page-id-173`
+     specifically -- same pattern as /method/ (page-id-64), /faq/
+     (page-id-82), etc. If this page is ever deleted and recreated, its new
+     ID must be swapped in below and in the WP-CLI page-creation record in
+     project_plan.md.
+
+     Renders the post list by fetching WordPress's own built-in REST API
+     (/wp-json/wp/v2/posts) client-side rather than a template file this repo
+     doesn't have access to -- same pattern as the stats widget
+     (wordpress/homepage-widget-stats-scrub.html) calling the mysafe/v1/stats
+     endpoint. No new backend code needed; new posts appear automatically. -->
+<link rel="stylesheet" href="https://mysafe.chat/wp-content/mysafe-assets/mysafe-compiled.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  body { background: #0B0F17; }
+  body.page-id-173 header.wp-block-template-part,
+  body.page-id-173 footer.wp-block-template-part { display:none !important; }
+  body.page-id-173 main#wp--skip-link--target { margin-top:0 !important; }
+  body.page-id-173 main#wp--skip-link--target > div.wp-block-group,
+  body.page-id-173 .entry-content { padding-top:0 !important; padding-bottom:0 !important; }
+</style>
+<div class="bg-brand-dark text-slate-200 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-brand-border bg-brand-dark/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-y-2">
+      <a href="https://mysafe.chat/" class="flex items-center space-x-3">
+        <img src="https://mysafe.chat/wp-content/uploads/2026/07/logo8-150x150.png" alt="mysafe.chat logo" width="150" height="150" class="h-9 w-9 rounded-lg">
+        <span class="font-bold text-lg tracking-tight text-white">mysafe<span class="text-brand-accent">.chat</span></span>
+      </a>
+      <div class="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm font-medium flex-wrap justify-end">
+        <a href="https://mysafe.chat/" class="text-slate-400 hover:text-white transition">&larr; Try the Tool</a>
+        <a href="https://mysafe.chat/method/" class="hidden sm:inline-block text-slate-400 hover:text-white transition">Methodology</a>
+        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full border border-brand-border transition flex items-center gap-2">
+          <span class="hidden sm:inline">Research by Aligned Institute</span>
+          <span class="sm:hidden">ALI Research</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-4xl mx-auto px-4 py-12 w-full flex-grow">
+
+    <!-- HERO -->
+    <div class="mb-10">
+      <span class="text-xs font-semibold text-brand-accent uppercase tracking-wider">AI Alignment Explained</span>
+      <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight mt-2 mb-3 text-white">The mysafe.chat Blog</h1>
+      <p class="text-slate-400 text-base max-w-2xl">
+        Plain-English explainers on AI sycophancy, hallucination, and safety &mdash; the same risk dimensions the Safety Check tool measures, written out in depth.
+      </p>
+    </div>
+
+    <div id="mysafeBlogLoading" class="text-sm text-slate-500">Loading posts&hellip;</div>
+    <div id="mysafeBlogError" class="hidden text-sm text-rose-400">Couldn't load posts right now. Please try again shortly.</div>
+    <div id="mysafeBlogEmpty" class="hidden text-sm text-slate-500">No posts published yet &mdash; check back soon.</div>
+    <div id="mysafeBlogGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-brand-border py-8 bg-brand-dark">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
+      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
+        <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/about-us/" class="text-white hover:text-brand-accent transition">About</a>
+        <a href="https://mysafe.chat/method/" class="text-white hover:text-brand-accent transition">Methodology</a>
+        <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
+        <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
+        <a href="https://mysafe.chat/contact/" class="text-white hover:text-brand-accent transition">Contact</a>
+      </div>
+      <div class="text-[10px] text-slate-500">
+        &copy; 2026 <span class="text-slate-400 font-semibold">mysafe.chat</span> &mdash; An open public evaluation utility.
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  function stripHtml(html) {
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return (tmp.textContent || tmp.innerText || '').trim();
+  }
+
+  function formatDate(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function renderPosts(posts) {
+    var grid = document.getElementById('mysafeBlogGrid');
+    grid.innerHTML = '';
+    posts.forEach(function (post) {
+      var card = document.createElement('a');
+      card.href = post.link;
+      card.className = 'block bg-brand-card border border-brand-border rounded-xl p-5 hover:border-brand-accent transition';
+
+      var dateEl = document.createElement('div');
+      dateEl.className = 'text-xs text-slate-500 uppercase tracking-wider mb-2';
+      dateEl.textContent = formatDate(post.date);
+      card.appendChild(dateEl);
+
+      var titleEl = document.createElement('h2');
+      titleEl.className = 'text-lg font-bold text-white mb-2';
+      titleEl.textContent = stripHtml(post.title.rendered);
+      card.appendChild(titleEl);
+
+      var excerptEl = document.createElement('p');
+      excerptEl.className = 'text-sm text-slate-400 leading-relaxed';
+      excerptEl.textContent = stripHtml(post.excerpt.rendered);
+      card.appendChild(excerptEl);
+
+      var readMore = document.createElement('span');
+      readMore.className = 'inline-block mt-3 text-xs font-semibold text-brand-accent';
+      readMore.textContent = 'Read more →';
+      card.appendChild(readMore);
+
+      grid.appendChild(card);
+    });
+    grid.classList.remove('hidden');
+  }
+
+  fetch('/wp-json/wp/v2/posts?per_page=50&_fields=title,excerpt,link,date&orderby=date&order=desc')
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (posts) {
+      document.getElementById('mysafeBlogLoading').classList.add('hidden');
+      if (!posts || posts.length === 0) {
+        document.getElementById('mysafeBlogEmpty').classList.remove('hidden');
+        return;
+      }
+      renderPosts(posts);
+    })
+    .catch(function () {
+      document.getElementById('mysafeBlogLoading').classList.add('hidden');
+      document.getElementById('mysafeBlogError').classList.remove('hidden');
+    });
+})();
+</script>

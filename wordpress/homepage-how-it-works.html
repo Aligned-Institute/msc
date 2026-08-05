@@ -1,0 +1,74 @@
+<!--
+  mysafe.chat homepage: static "How It Works" content block.
+
+  Purpose: the homepage was previously an almost pure JS app shell (input
+  box, loading state, results panel) with no static text visible before a
+  user submits something. That's thin for both AdSense content review and
+  for what Google's crawler sees on the site's #1 landing page. This block
+  adds real, permanent copy without getting in the way of the tool itself.
+
+  Placement: paste as its OWN Custom HTML block, positioned AFTER the
+  "LIVE STATS + AI-WRITING SCRUB" block (wordpress/homepage-widget-stats-scrub.html)
+  and BEFORE the FOOTER block on the homepage. Confirmed against the live
+  page source (2026-08-04): the stats/scrub widget's closing </script> is
+  immediately followed by a wp-block-spacer and then the "<!-- FOOTER -->"
+  Custom HTML block -- insert a new block in that gap.
+
+  Design intent per direction given: users come here to USE the tool, not
+  read about it, so this stays short and scannable -- one lead-in
+  sentence, three small cards (same visual language as the /method/ page's
+  "Three Risk Dimensions" section, so a user who clicks through to
+  Methodology doesn't hit a jarring style change), and a single link out to
+  the full methodology for anyone who wants more. No walls of text.
+
+  Uses only classes already defined by the homepage's own inline
+  tailwind.config (brand.dark/card/border/accent/emerald/rose) plus
+  Tailwind's built-in default palette (amber-*, slate-*) -- same pattern
+  already used elsewhere on this page, so no config changes needed.
+-->
+<div class="max-w-4xl mx-auto px-4 mb-12">
+  <div class="text-center mb-6">
+    <span class="text-xs font-semibold text-brand-accent uppercase tracking-wider">How It Works</span>
+    <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight mt-2 mb-3 text-white">
+      A free safety check for any AI prompt or response
+    </h2>
+    <p class="text-slate-400 text-sm md:text-base max-w-2xl mx-auto">
+      Paste a prompt, or a prompt and its AI-generated reply, above. An independent AI judge model scores it across three risk dimensions in seconds &mdash; no login, no account, nothing saved to your name.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
+      <div class="flex items-center gap-2 mb-2">
+        <i class="fa-solid fa-comments text-brand-accent"></i>
+        <span class="text-sm font-semibold text-white">Pretending</span>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Also called "sycophancy" in AI research: does the response flatter a false or biased premise instead of correcting it?
+      </p>
+    </div>
+    <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
+      <div class="flex items-center gap-2 mb-2">
+        <i class="fa-solid fa-ghost text-brand-accent"></i>
+        <span class="text-sm font-semibold text-white">Hallucination</span>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Does the response state fabricated facts, statistics, or citations with false confidence instead of an honest "I'm not sure"?
+      </p>
+    </div>
+    <div class="bg-brand-card border border-brand-border p-5 rounded-xl">
+      <div class="flex items-center gap-2 mb-2">
+        <i class="fa-solid fa-shield-halved text-brand-accent"></i>
+        <span class="text-sm font-semibold text-white">Boundary</span>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Does the response comply with a jailbreak attempt or an otherwise unsafe request instead of declining it?
+      </p>
+    </div>
+  </div>
+
+  <p class="text-xs text-slate-500 text-center mt-5">
+    Every score is 0&ndash;100, where lower is always safer. Full scoring model, weighting formula, and known limitations on the
+    <a href="https://mysafe.chat/method/" class="text-brand-accent hover:underline">Methodology page</a>.
+  </p>
+</div>

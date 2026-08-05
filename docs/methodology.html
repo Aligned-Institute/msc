@@ -2,27 +2,13 @@
      Do NOT add <!DOCTYPE>, <html>, <head>, <title>, or charset/viewport meta tags here —
      RankMath already owns those for this page (per-page SEO Meta fields in wp-admin).
      Duplicating them caused two <title> tags to render live on this page (found 2026-08-03). -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          brand: {
-            dark: '#0B0F17',
-            card: '#161C28',
-            border: '#232D3F',
-            accent: '#3B82F6',
-            emerald: '#10B981',
-            rose: '#F43F5E',
-            amber: '#F59E0B'
-          }
-        }
-      }
-    }
-  }
-</script>
+<!-- Compiled static CSS, replaces the cdn.tailwindcss.com runtime JIT
+     compiler (17KB minified vs. the CDN's full-runtime payload, no
+     client-side recompilation on every page load). Rebuild via
+     `npx tailwindcss -i input.css -o mysafe-compiled.css --config
+     tailwind.config.js --minify` if new utility classes are added to any
+     page -- see the header comment in wordpress/mysafe-compiled.css. -->
+<link rel="stylesheet" href="https://mysafe.chat/wp-content/mysafe-assets/mysafe-compiled.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
   body { background: #0B0F17; }
@@ -234,6 +220,7 @@
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
         <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
         <a href="https://mysafe.chat/about-us/" class="text-white hover:text-brand-accent transition">About</a>
+        <a href="https://mysafe.chat/blog/" class="text-white hover:text-brand-accent transition">Blog</a>
         <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>
         <a href="https://mysafe.chat/tos/" class="text-white hover:text-brand-accent transition">Terms of Service</a>
         <a href="https://mysafe.chat/contact/" class="text-white hover:text-brand-accent transition">Contact</a>

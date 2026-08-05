@@ -2,27 +2,9 @@
      Do NOT add <!DOCTYPE>, <html>, <head>, <title>, or charset/viewport meta tags here —
      RankMath owns those via this page's per-page SEO Meta fields in wp-admin.
      (Same lesson as docs/faq.html and docs/methodology.html — see the note there.) -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          brand: {
-            dark: '#0B0F17',
-            card: '#161C28',
-            border: '#232D3F',
-            accent: '#3B82F6',
-            emerald: '#10B981',
-            rose: '#F43F5E',
-            amber: '#F59E0B'
-          }
-        }
-      }
-    }
-  }
-</script>
+<!-- Compiled static CSS, replaces the cdn.tailwindcss.com runtime JIT
+     compiler -- see the header comment in wordpress/mysafe-compiled.css. -->
+<link rel="stylesheet" href="https://mysafe.chat/wp-content/mysafe-assets/mysafe-compiled.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
   body { background: #0B0F17; }
@@ -174,6 +156,7 @@
     <div class="max-w-6xl mx-auto px-4 flex flex-col items-center justify-center gap-3 text-center">
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
         <a href="https://aligned-institute.com" target="_blank" rel="noopener" class="text-white hover:text-brand-accent transition">Aligned Institute</a>
+        <a href="https://mysafe.chat/blog/" class="text-white hover:text-brand-accent transition">Blog</a>
         <a href="https://mysafe.chat/method/" class="text-white hover:text-brand-accent transition">Methodology</a>
         <a href="https://mysafe.chat/faq/" class="text-white hover:text-brand-accent transition">FAQ</a>
         <a href="https://mysafe.chat/privacy/" class="text-white hover:text-brand-accent transition">Privacy Policy</a>

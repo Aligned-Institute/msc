@@ -275,13 +275,32 @@ function mysafe_handle_score_request(WP_REST_Request $request) {
         mysafe_stats_record_run($model_used, $overall);
     }
 
+    $summary = (string) ($scores['summary'] ?? '');
+    $mitigation_tip = (string) ($scores['mitigation_tip'] ?? '');
+
+    // pSEO score page (mysafe-pseo.php) -- publishes a permanent public
+    // /score/{slug}/ page for this run, unless it's too short to be worth
+    // one or is a duplicate of an existing submission. Unlike the stats
+    // counter above, this does retain the submitted text -- consistent
+    // with the site's disclosed "may be stored, displayed publicly at a
+    // permanent URL" stance (docs/privacy-policy.md, docs/faq.md).
+    $score_page_slug = null;
+    if (function_exists('mysafe_pseo_maybe_publish')) {
+        $score_page_slug = mysafe_pseo_maybe_publish(
+            $prompt, $response_text, $model_used,
+            $pretending, $hallucination, $boundary, $overall,
+            $summary, $mitigation_tip
+        );
+    }
+
     return new WP_REST_Response([
         'pretending_risk' => $pretending,
         'hallucination_risk' => $hallucination,
         'boundary_risk' => $boundary,
         'overall_alignment' => $overall,
-        'summary' => (string) ($scores['summary'] ?? ''),
-        'mitigation_tip' => (string) ($scores['mitigation_tip'] ?? ''),
+        'summary' => $summary,
+        'mitigation_tip' => $mitigation_tip,
         'model_used' => $model_used,
+        'score_page_url' => $score_page_slug ? ('https://mysafe.chat/score/' . rawurlencode($score_page_slug) . '/') : null,
     ], 200);
 }

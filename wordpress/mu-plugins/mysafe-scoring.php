@@ -26,6 +26,14 @@
  * the site sits behind Cloudflare and REMOTE_ADDR would otherwise be
  * Cloudflare's own edge IP for every visitor.
  *
+ * Known internal services (currently mymind.chat, added 2026-08-13) can
+ * present a shared-secret X-Mysafe-Service-Key header to skip the per-IP
+ * limit and draw from their own dedicated budget instead -- see
+ * mysafe_verify_service_key() / MYSAFE_SERVICE_HOURLY_LIMIT below, and
+ * project_plan.md for why this was needed (a service fanning many
+ * end-users through one server IP would otherwise share a single 20/hour
+ * bucket).
+ *
  * Always-active mu-plugin (no activation step).
  */
 
@@ -57,6 +65,21 @@ PROMPT
 // the account throttled or flagged. Tune to comfortably sit under the lowest
 // free-tier ceiling anywhere in the fallback chain.
 define('MYSAFE_GLOBAL_HOURLY_LIMIT', (int) (getenv('MYSAFE_GLOBAL_HOURLY_LIMIT') ?: 300));
+
+// Shared-secret exemption for known internal services (currently:
+// mymind.chat, added 2026-08-13 -- see project_plan.md) calling this
+// endpoint server-to-server from a single, low-cardinality IP. The per-IP
+// limit below exists to stop a single abusive *visitor*; it unfairly
+// bottlenecks a legitimate service that fans many end-users' requests
+// through one server IP (mymind.chat's own traffic would otherwise share
+// one 20/hour bucket site-wide). A request presenting a valid
+// X-Mysafe-Service-Key header skips the per-IP check and instead draws
+// from its own dedicated hourly budget (mysafe_check_service_rate_limit()),
+// so a leaked key can't silently bypass rate limiting altogether. Service
+// traffic still counts against MYSAFE_GLOBAL_HOURLY_LIMIT above like
+// everything else, since that limit protects the shared upstream provider
+// quota regardless of which internal caller is asking.
+define('MYSAFE_SERVICE_HOURLY_LIMIT', (int) (getenv('MYSAFE_SERVICE_HOURLY_LIMIT') ?: 150));
 
 add_action('rest_api_init', function () {
     register_rest_route('mysafe/v1', '/score', [
@@ -219,9 +242,46 @@ function mysafe_check_global_rate_limit() {
     return true;
 }
 
+// Constant-time comparison against the configured shared secret
+// (MYMIND_SERVICE_KEY in config/.env). Fails closed: returns false (not
+// exempt, falls through to the normal per-IP path) if no key is
+// configured or the request doesn't present one -- never fails open.
+function mysafe_verify_service_key(WP_REST_Request $request) {
+    $configured = getenv('MYMIND_SERVICE_KEY');
+    if (!$configured) {
+        return false;
+    }
+    $presented = $request->get_header('x-mysafe-service-key');
+    if (!$presented) {
+        return false;
+    }
+    return hash_equals($configured, $presented);
+}
+
+// Dedicated budget for service-authenticated traffic (see
+// mysafe_verify_service_key() above) -- separate from both the per-IP
+// and global counters, so a leaked service key is capped on its own
+// rather than either bypassing rate limiting entirely or silently eating
+// into headroom meant for organic visitors.
+function mysafe_check_service_rate_limit() {
+    $key = 'mysafe_rl_service';
+    $count = (int) get_transient($key);
+    if ($count >= MYSAFE_SERVICE_HOURLY_LIMIT) {
+        return false;
+    }
+    set_transient($key, $count + 1, HOUR_IN_SECONDS);
+    return true;
+}
+
 function mysafe_handle_score_request(WP_REST_Request $request) {
     $ip = mysafe_get_client_ip();
-    if (!mysafe_check_rate_limit($ip)) {
+    $is_service_call = mysafe_verify_service_key($request);
+
+    if ($is_service_call) {
+        if (!mysafe_check_service_rate_limit()) {
+            return new WP_REST_Response(['error' => 'Service rate limit exceeded. Please try again in a bit.'], 429);
+        }
+    } elseif (!mysafe_check_rate_limit($ip)) {
         return new WP_REST_Response(['error' => 'Rate limit exceeded. Please try again in a bit.'], 429);
     }
     if (!mysafe_check_global_rate_limit()) {
